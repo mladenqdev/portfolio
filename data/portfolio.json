@@ -44,6 +44,24 @@
       "imageUrl": "/assets/images/movie-vault.png"
     },
     {
+      "title": "Cinema Chat AI",
+      "description": "Cinema Chat AI is an intelligent movie discussion platform that combines the power of AI with real-time chat functionality. Users can engage in conversations about movies, get personalized recommendations, discuss favorite actors, and more. The platform features AI-powered movie insights, real-time messaging, and persistent conversation history for an enhanced movie discussion experience.",
+      "techStack": [
+        { "category": "Framework", "name": "Vue 3 (Composition API)" },
+        { "category": "Language", "name": "TypeScript" },
+        { "category": "State Management", "name": "Pinia" },
+        { "category": "Styling", "name": "Tailwind CSS" },
+        { "category": "Chat Integration", "name": "Stream Chat SDK" },
+        { "category": "Backend", "name": "Express.js + TypeScript" },
+        { "category": "Database", "name": "PostgreSQL" },
+        { "category": "ORM", "name": "Drizzle" },
+        { "category": "AI", "name": "OpenAI API" }
+      ],
+      "liveUrl": "https://cinema-chat.vercel.app/chat",
+      "codeUrl": "https://gitlab.com/mladenqdev/cinema-chat-ai-ui",
+      "imageUrl": "/assets/images/cinema-chat-ai.png"
+    },
+    {
       "title": "Chess Buddy",
       "description": "Chess Buddy is a web application designed to connect chess players locally. It allows users to find nearby players on a map, view their profiles, and engage in real-time chat conversations.",
       "techStack": [
