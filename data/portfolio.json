@@ -57,7 +57,7 @@
         { "category": "ORM", "name": "Drizzle" },
         { "category": "AI", "name": "OpenAI API" }
       ],
-      "liveUrl": "https://cinema-chat.vercel.app/chat",
+      "liveUrl": "https://cinema-chat.vercel.app/",
       "codeUrl": "https://gitlab.com/mladenqdev/cinema-chat-ai-ui",
       "imageUrl": "/assets/images/cinema-chat-ai.png"
     },
