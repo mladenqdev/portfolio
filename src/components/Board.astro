@@ -1,0 +1,166 @@
+---
+// A knight's tour: one piece visits all 64 squares exactly once.
+// The markup is the finished tour from b1, so the board is complete without script.
+const restingTour =
+  '15,75 5,55 15,35 5,15 25,5 45,15 65,5 75,25 65,45 75,65 55,75 35,65 15,55 5,75 25,65 45,75 65,65 75,45 55,55 65,75 75,55 55,65 75,75 65,55 75,35 65,15 55,35 45,55 35,75 15,65 5,45 15,25 5,5 25,15 45,5 55,25 75,15 65,35 45,45 25,55 35,35 55,45 45,65 25,75 5,65 15,45 35,55 25,35 5,25 15,5 35,15 55,5 65,25 75,5 55,15 45,35 25,45 35,25 15,15 5,35 25,25 35,5 45,25 35,45';
+---
+
+<figure class="board">
+  <svg
+    id="board"
+    viewBox="0 0 80 80"
+    role="img"
+    aria-label="A chess board on which a knight visits all 64 squares exactly once"
+  >
+    <defs>
+      <pattern id="checker" width="20" height="20" patternUnits="userSpaceOnUse">
+        <rect class="sq--d" width="20" height="20"></rect>
+        <rect class="sq--l" width="10" height="10"></rect>
+        <rect class="sq--l" x="10" y="10" width="10" height="10"></rect>
+      </pattern>
+    </defs>
+    <rect width="80" height="80" fill="url(#checker)"></rect>
+    <polyline class="path" points={restingTour}></polyline>
+    <circle class="knight" r="1.5" cx="35" cy="45"></circle>
+  </svg>
+  <figcaption>
+    <span><b id="ply">63 / 63</b>&nbsp; <span id="san">Ne6-d4</span></span>
+    <span>Click any square. The knight finds a tour from there.</span>
+  </figcaption>
+</figure>
+
+<script>
+  const NS = 'http://www.w3.org/2000/svg';
+  const FILES = 'abcdefgh';
+  const JUMPS = [
+    [1, 2],
+    [2, 1],
+    [2, -1],
+    [1, -2],
+    [-1, -2],
+    [-2, -1],
+    [-2, 1],
+    [-1, 2],
+  ];
+  type Square = [file: number, rank: number];
+  const HOP_MS = 700;
+
+  const svg = document.getElementById('board');
+  const ply = document.getElementById('ply');
+  const san = document.getElementById('san');
+
+  if (svg && ply && san) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const skipIntro = document.documentElement.classList.contains('no-intro');
+    const squares = new Map<string, SVGRectElement>();
+
+    const el = <K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>) => {
+      const node = document.createElementNS(NS, name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+      return node;
+    };
+    const squareName = ([f, r]: Square) => FILES[f] + (r + 1);
+    const cx = (f: number) => f * 10 + 5;
+    const cy = (r: number) => (7 - r) * 10 + 5;
+
+    svg.replaceChildren();
+    for (let r = 7; r >= 0; r--) {
+      for (let f = 0; f < 8; f++) {
+        const rect = el('rect', {
+          x: f * 10,
+          y: (7 - r) * 10,
+          width: 10,
+          height: 10,
+          class: `sq ${(f + r) % 2 ? 'sq--l' : 'sq--d'}`,
+          'data-f': f,
+          'data-r': r,
+        });
+        svg.append(rect);
+        squares.set(squareName([f, r]), rect);
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const file = el('text', { x: i * 10 + 8, y: 79, class: 'coord' });
+      file.textContent = FILES[i];
+      const rank = el('text', { x: 0.8, y: (7 - i) * 10 + 2.6, class: 'coord' });
+      rank.textContent = String(i + 1);
+      svg.append(file, rank);
+    }
+    const path = el('polyline', { class: 'path', points: '' });
+    const knight = el('circle', { class: 'knight', r: 1.5, cx: 0, cy: 0 });
+    svg.append(path, knight);
+
+    // Warnsdorff's rule with backtracking: always jump to the square with the fewest onward moves.
+    function tour(start: Square): Square[] {
+      const seen = new Uint8Array(64);
+      const out: Square[] = [];
+      const free = (f: number, r: number) => f >= 0 && f < 8 && r >= 0 && r < 8 && !seen[r * 8 + f];
+      const degree = (f: number, r: number) => JUMPS.filter(([a, b]) => free(f + a, r + b)).length;
+      const go = (f: number, r: number): boolean => {
+        seen[r * 8 + f] = 1;
+        out.push([f, r]);
+        if (out.length === 64) return true;
+        const next = JUMPS.map(([a, b]) => [f + a, r + b] as Square)
+          .filter(([x, y]) => free(x, y))
+          .map(([x, y]) => ({ x, y, onward: degree(x, y) }))
+          .sort((a, b) => a.onward - b.onward);
+        for (const { x, y } of next) if (go(x, y)) return true;
+        seen[r * 8 + f] = 0;
+        out.pop();
+        return false;
+      };
+      go(start[0], start[1]);
+      return out;
+    }
+
+    let timer = 0;
+    let marked: SVGRectElement[] = [];
+
+    function show(route: Square[], n: number) {
+      path.setAttribute(
+        'points',
+        route
+          .slice(0, n + 1)
+          .map(([f, r]) => `${cx(f)},${cy(r)}`)
+          .join(' '),
+      );
+      const here = route[n];
+      const from = n > 0 ? route[n - 1] : null;
+      knight.style.transform = `translate(${cx(here[0])}px, ${cy(here[1])}px)`;
+      marked.forEach((square) => square.classList.remove('is-move'));
+      marked = [from, here].flatMap((s) => (s ? [squares.get(squareName(s))!] : []));
+      marked.forEach((square) => square.classList.add('is-move'));
+      san!.textContent = from ? `N${squareName(from)}-${squareName(here)}` : `N${squareName(here)}`;
+      ply!.textContent = `${n} / 63`;
+    }
+
+    function play(start: Square, firstDelay = 900) {
+      window.clearTimeout(timer);
+      const route = tour(start);
+      if (route.length !== 64) return;
+      if (reduce) return show(route, 63);
+      let n = 0;
+      show(route, 0);
+      const step = () => {
+        if (n >= 63) return;
+        timer = window.setTimeout(
+          () => {
+            n++;
+            show(route, n);
+            step();
+          },
+          n === 0 ? firstDelay : HOP_MS,
+        );
+      };
+      step();
+    }
+
+    svg.addEventListener('click', (event) => {
+      const target = event.target as SVGElement;
+      if (target.dataset.f !== undefined) play([Number(target.dataset.f), Number(target.dataset.r)], 300);
+    });
+
+    // b1 is where a knight starts the game.
+    play([1, 0], skipIntro ? 300 : 1800);
+  }
+</script>

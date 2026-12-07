@@ -33,3 +33,6 @@ Thumbs.db
 
 # Optional local config files
 **/config/local.* 
+# Astro
+.astro/
+.vercel/

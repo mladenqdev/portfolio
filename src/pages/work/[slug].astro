@@ -1,0 +1,171 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { site, sourceRequest } from '../../data/site';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((entry, index) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      index,
+      total: projects.length,
+      prev: projects[index - 1] ?? null,
+      next: projects[index + 1] ?? null,
+    },
+  }));
+}
+
+const { entry, index, total, prev, next } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const pad = (n: number) => String(n).padStart(2, '0');
+const glyphClass = { '!!': 'glyph--brilliant', '!': '', '!?': 'glyph--interesting' };
+---
+
+<Base title={data.title} description={data.summary}>
+  <main>
+    <header class="case__head wrap">
+      <p class="eyebrow">
+        <b>Move {pad(index + 1)} / {pad(total)}</b> &nbsp;/&nbsp; {data.years} &nbsp;/&nbsp; <a href="/#work">all work</a>
+      </p>
+      <h1 style={`view-transition-name: title-${entry.id}`}>
+        {data.title}{data.glyph && <span class:list={['glyph', glyphClass[data.glyph]]}>{data.glyph}</span>}
+      </h1>
+      <p class="lede">{data.summary}</p>
+      <p class="links">
+        {
+          data.links.map((link, n) => (
+            <a class:list={['btn', { 'btn--line': n === 0 }]} href={link.href} target="_blank" rel="noopener noreferrer">
+              {link.label} ↗
+            </a>
+          ))
+        }
+        {
+          data.sealed && (
+            <a class="btn" href={sourceRequest(data.title)}>
+              Request source ✉
+            </a>
+          )
+        }
+      </p>
+    </header>
+
+    <div class="case__screen wrap">
+      <div class:list={['frame', { 'frame--full': Boolean(data.still) }]}>
+        {
+          data.still ? (
+            <Image
+              src={data.still}
+              alt={data.stillAlt ?? ''}
+              widths={[640, 1000, 1600, 2400]}
+              sizes="(max-width: 1280px) 92vw, 1170px"
+              loading="eager"
+            />
+          ) : (
+            <div class="slate">
+              <span class="slate__tag">Still to be shot</span>
+              <span class="slate__title">{data.title}</span>
+              {data.slateNote && <span class="slate__note">{data.slateNote}</span>}
+            </div>
+          )
+        }
+      </div>
+      <ul class="strip">
+        <li><b>{data.status}</b></li>
+        {data.stats.map((stat) => <li>{stat}</li>)}
+      </ul>
+    </div>
+
+    <div class="case__grid wrap">
+      <aside class="case__aside">
+        <div>
+          <h2>Stack</h2>
+          <ul>
+            {data.stack.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2>Source</h2>
+          {
+            data.sealed ? (
+              <ul>
+                <li>Sealed move: private repository.</li>
+                <li>
+                  <a href={sourceRequest(data.title)}>Request access by email</a>
+                </li>
+              </ul>
+            ) : (
+              <ul>
+                <li>Public repository.</li>
+                {data.links
+                  .filter((link) => link.label === 'GitHub')
+                  .map((link) => (
+                    <li>
+                      <a href={link.href} target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a>
+                    </li>
+                  ))}
+              </ul>
+            )
+          }
+        </div>
+      </aside>
+
+      <article class="prose">
+        <Content />
+      </article>
+    </div>
+
+    <nav class="pager wrap" aria-label="More work">
+      {
+        prev ? (
+          <a href={`/work/${prev.id}/`} rel="prev" id="prevMove">
+            <small>← Previous move</small>
+            <b>
+              {index}. {prev.data.title}
+            </b>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        next ? (
+          <a href={`/work/${next.id}/`} rel="next" id="nextMove">
+            <small>Next move →</small>
+            <b>
+              {index + 2}. {next.data.title}
+            </b>
+          </a>
+        ) : (
+          <a href="/#contact" id="nextMove">
+            <small>Endgame →</small>
+            <b>Your move.</b>
+          </a>
+        )
+      }
+    </nav>
+
+    <footer class="wrap">
+      <div class="fine">
+        <p>© {new Date().getFullYear()} {site.name}</p>
+        <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
+      </div>
+      <p>&nbsp;</p>
+    </footer>
+  </main>
+</Base>
+
+<script>
+  // Step through the projects with the arrow keys, as on an analysis board.
+  document.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const { target } = event;
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]')) return;
+    const id = event.key === 'ArrowLeft' ? 'prevMove' : event.key === 'ArrowRight' ? 'nextMove' : null;
+    const link = id && (document.getElementById(id) as HTMLAnchorElement | null);
+    if (link) window.location.assign(link.href);
+  });
+</script>

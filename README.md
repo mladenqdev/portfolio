@@ -1,61 +1,39 @@
-# Mladen Savic - Frontend Developer Portfolio
+# Mladen Savić, portfolio
 
-This repository contains the source code for my personal portfolio website, designed to showcase my skills, projects, and professional experience. It is built entirely using fundamental web technologies: HTML, CSS, and JavaScript.
+Source of my personal site: selected work, experience and contact.
 
-## Technology Deep Dive
+The site reads like an annotated chess game staged as a film. Chess gives the structure and the notation (opening, middlegame, endgame, numbered moves, an evaluation bar that follows the scroll). Film gives the lighting and the motion (grain, letterboxed stills, cuts between pages).
 
-This project emphasizes a solid understanding and application of core web development principles:
+## Stack
 
-### HTML: Semantic Structure
+- [Astro](https://astro.build), static output, no client framework
+- Project case studies as Markdown in `src/content/projects`
+- Plain CSS with custom properties in `src/styles/global.css`
+- Small TypeScript modules for the board, the evaluation bar and the move list
+- Self-hosted fonts through Fontsource
 
-- The site structure relies heavily on semantic HTML5 elements like `<header>`, `<nav>`, `<section>`, `<article>`, and `<footer>`. This ensures a logical document outline, improving accessibility for screen readers and providing SEO benefits.
-- Content sections like individual job entries (`<article>`) and project details are semantically marked up.
-- Accessibility is enhanced through the use of `aria-*` attributes (e.g., `aria-expanded` for the mobile menu toggle, `aria-label` for icon buttons) and descriptive `alt` text for images.
-
-### CSS: Styling, Layout & Responsiveness
-
-- **Theming:** A switchable light/dark theme is implemented efficiently using CSS Custom Properties (variables). Toggling a class on the `<body>` element changes the variable values, instantly restyling the entire site.
-- **Layout:** Modern CSS layout techniques are employed:
-  - Flexbox is used extensively for arranging components like navigation items, hero section links, the project display area (carousel + buttons), the work experience timeline alignment, and skill tags.
-  - The work experience timeline utilizes pseudo-elements (`::before`) for the connecting line and timeline dots, positioned relative to the job entry containers.
-- **Responsiveness:** Media queries (`@media (max-width: 767px)`) adapt the layout for smaller screens, including:
-  - Collapsing the header navigation into a toggleable mobile menu.
-  - Adjusting grid/flex layouts (e.g., project image/stack becomes vertical).
-  - Optimizing font sizes and spacing for readability.
-  - Repositioning elements like the carousel navigation buttons.
-- **Visual Feedback:** Transitions are applied to various elements (buttons, links, skill tags, job entries) to provide smooth visual feedback on hover and focus states.
-
-### JavaScript: Interactivity & Dynamic Content
-
-- **Dynamic Rendering:** Portfolio content (projects, work experience, skills) is not hardcoded in HTML. Instead, JavaScript fetches data from a central `data/portfolio.json` file using the `fetch` API.
-- **DOM Manipulation:** Upon fetching the data, JS dynamically creates and injects the necessary HTML elements into the DOM to display the content (e.g., rendering project slides, job entries, skill tags).
-- **Event Handling:** Interactivity is driven by numerous event listeners:
-  - **Theme Toggle:** Switches the theme class on the body and updates local storage.
-  - **Mobile Menu:** Handles toggling visibility, icon changes, closing on link clicks, and closing on clicks outside the menu area.
-  - **Project Carousel:** Manages slide changes via button clicks and implements manual drag/swipe functionality by tracking mouse/touch events (`mousedown`/`touchstart`, `mousemove`/`touchmove`, `mouseup`/`touchend`/`mouseleave`).
-  - **Scroll-to-Top:** Controls the visibility of the button based on scroll position and handles the smooth scroll animation on click.
-
-## Data Source
-
-The content for the projects, work experience, skills, and personal info is managed in `data/portfolio.json`. This separation makes it easy to update portfolio details without needing to modify the HTML or JavaScript files directly.
-
-## Running Locally
-
-No build process is required. Simply open the `index.html` file in your web browser to view the portfolio.
-
-## Project Structure
+## Layout
 
 ```
-/
-├── css/
-│   └── style.css         # Main stylesheet
-├── data/
-│   └── portfolio.json    # Portfolio content
-├── js/
-│   └── main.js           # Main JavaScript file
-├── assets/
-│   └── sprite.svg        # SVG icons
-│   └── ...               # Project images etc.
-├── index.html            # Main HTML file
-└── README.md             # This file
+src/
+  content/projects/   one Markdown file per featured project (frontmatter + case study)
+  data/site.ts        experience, credits, smaller projects, contact details
+  components/         Board.astro (the knight's tour)
+  layouts/Base.astro  head, evaluation bar, header
+  pages/              index, work/[slug], 404
+  assets/stills/      screenshots, optimized at build time
+public/assets/        CV and certificates (stable URLs, linked from the CV)
 ```
+
+## Commands
+
+```bash
+npm install
+npm run dev
+npm run build
+npm run preview
+```
+
+## Adding a project
+
+Add a Markdown file to `src/content/projects`. The frontmatter schema is in `src/content.config.ts`. `order` sets its move number, `sealed: true` marks a private repository and swaps the GitHub link for a request by email.

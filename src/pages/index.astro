@@ -1,0 +1,335 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Board from '../components/Board.astro';
+import { site, sourceRequest, experience, earlier, credits, education, courses, sidelines } from '../data/site';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const glyphs = {
+  '!!': { className: 'glyph--brilliant', title: 'Brilliant' },
+  '!': { className: '', title: 'Strong' },
+  '!?': { className: 'glyph--interesting', title: 'Interesting' },
+};
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<Base intro>
+  <main>
+    <section class="hero wrap" id="opening">
+      <div class="hero__copy">
+        <p class="eyebrow"><b>Opening</b> &nbsp;/&nbsp; React and TypeScript since 2021</p>
+        <h1><span><i>Mladen</i></span><span><i>Savić</i></span></h1>
+        <p class="lede">
+          I build product interfaces in React and TypeScript. During the day, it's a project management platform
+          called Plaky: Gantt charts, live notifications, and the integration with Pumble and Clockify.
+          <em
+            >After hours I ship my own products: chess tools that run Stockfish in your browser, a film community
+            and a fantasy football tracker. Most are live below.</em
+          >
+        </p>
+        <div class="cta">
+          <a class="btn btn--move" href="#work">See the work</a>
+          <a class="btn" href={site.cv} target="_blank" rel="noopener noreferrer">CV ↓</a>
+          <a class="btn" href={site.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <a class="btn" href={site.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        </div>
+      </div>
+      <Board />
+    </section>
+
+    <section class="section wrap" id="work">
+      <div class="section__head">
+        <p class="eyebrow"><b>Middlegame</b> &nbsp;/&nbsp; {projects.length} projects, in playing order</p>
+        <h2>Selected work, <em>annotated</em></h2>
+      </div>
+
+      <div class="work__grid">
+        <ol class="moves" id="moves">
+          {
+            projects.map(({ id, data }, i) => (
+              <li class:list={['move', { 'is-active': i === 0 }]}>
+                <span class="move__no">{i + 1}.</span>
+                <div class="move__body">
+                  <h3 style={`view-transition-name: title-${id}`}>
+                    <a href={`/work/${id}/`}>{data.title}</a>
+                    {data.glyph && (
+                      <span class:list={['glyph', glyphs[data.glyph].className]} title={glyphs[data.glyph].title}>
+                        {data.glyph}
+                      </span>
+                    )}
+                  </h3>
+                  <p class="move__line">{data.summary}</p>
+                  <p class="stack">{data.stack.join(' · ')}</p>
+                  <p class="links">
+                    {data.links.map((link, n) => (
+                      <a class:list={['btn', { 'btn--line': n === 0 }]} href={link.href} target="_blank" rel="noopener noreferrer">
+                        {link.label} ↗
+                      </a>
+                    ))}
+                    {data.sealed && (
+                      <a class="btn" href={sourceRequest(data.title)}>
+                        Request source ✉
+                      </a>
+                    )}
+                    <a class="btn btn--quiet" href={`/work/${id}/`}>
+                      Case study →
+                    </a>
+                  </p>
+                  {data.still && (
+                    <Image
+                      class="move__still"
+                      src={data.still}
+                      alt={data.stillAlt ?? ''}
+                      widths={[480, 800]}
+                      sizes="90vw"
+                      loading="lazy"
+                    />
+                  )}
+                  <div class="move__note">
+                    <div>
+                      <p class="note">{data.annotation}</p>
+                      {data.sealed && (
+                        <p class="sealed-line">
+                          Sealed move: the repository is private. Source and a walkthrough on request.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <span class="move__state">
+                  <span class="live">{data.status}</span>
+                  {data.sealed && (
+                    <>
+                      <br />
+                      <span class="sealed">sealed</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <aside class="screen" aria-hidden="true">
+          <div class="frame" id="frame">
+            {
+              projects.map(({ data }, i) =>
+                data.still ? (
+                  <Image
+                    data-still={i}
+                    hidden={i !== 0}
+                    src={data.still}
+                    alt=""
+                    widths={[640, 1000, 1400]}
+                    sizes="(max-width: 900px) 1px, 45vw"
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                  />
+                ) : (
+                  <div class="slate" data-still={i} hidden={i !== 0}>
+                    <span class="slate__tag">Still to be shot</span>
+                    <span class="slate__title">{data.title}</span>
+                    {data.slateNote && <span class="slate__note">{data.slateNote}</span>}
+                  </div>
+                ),
+              )
+            }
+          </div>
+          {
+            projects.map(({ data }, i) => (
+              <ul class="strip" data-strip={i} hidden={i !== 0}>
+                <li>
+                  <b>
+                    {pad(i + 1)} / {pad(projects.length)}
+                  </b>
+                </li>
+                <li>{data.years}</li>
+                {data.stats.map((stat) => (
+                  <li>{stat}</li>
+                ))}
+              </ul>
+            ))
+          }
+        </aside>
+      </div>
+
+      <p class="legend">
+        <span><i style="color:var(--brilliant)">!!</i> brilliant</span>
+        <span><i style="color:var(--move)">!</i> strong</span>
+        <span><i>sealed</i> private repository, source on request</span>
+      </p>
+    </section>
+
+    <section class="section wrap" id="sidelines">
+      <div class="section__head">
+        <p class="eyebrow"><b>Sidelines</b> &nbsp;/&nbsp; smaller projects</p>
+        <h2>Also <em>played</em></h2>
+      </div>
+      <ul class="sidelines">
+        {
+          sidelines.map((item) => (
+            <li class="sideline">
+              <h3>{item.title}</h3>
+              <p class="sideline__line">{item.line}</p>
+              <p class="stack">{item.stack}</p>
+              <p class="textlinks">
+                {item.links.map((link) => (
+                  <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>
+                ))}
+                {item.sealed && <a href={sourceRequest(item.title)}>Request source ✉</a>}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="section wrap" id="experience">
+      <div class="section__head">
+        <p class="eyebrow"><b>Filmography</b> &nbsp;/&nbsp; four companies since 2021</p>
+        <h2>Work <em>experience</em></h2>
+      </div>
+
+      {
+        experience.map((job) => (
+          <article class="film">
+            <p class="film__years">
+              <span>{job.years}</span>
+              <span>{job.place}</span>
+              {job.current && <span class="film__now">Now showing</span>}
+            </p>
+            <div class="film__title">
+              <h3>{job.company}</h3>
+              <p class="film__role">{job.role}</p>
+            </div>
+            <div class="film__body">
+              <p class="film__key">
+                <b>Key project</b>
+                {job.key}
+              </p>
+              <ul>
+                {job.points.map((point) => (
+                  <li>{point}</li>
+                ))}
+              </ul>
+              <p class="stack">{job.stack.join(' · ')}</p>
+            </div>
+          </article>
+        ))
+      }
+
+      <article class="film film--early">
+        <p class="film__years"><span>{earlier.years}</span></p>
+        <div class="film__title">
+          <h3>{earlier.company}</h3>
+          <p class="film__role">{earlier.role}</p>
+        </div>
+        <div class="film__body">
+          <p class="film__key">{earlier.key}</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="section wrap" id="credits">
+      <div class="section__head">
+        <p class="eyebrow"><b>Credits</b> &nbsp;/&nbsp; tools and education</p>
+        <h2>Made <em>with</em></h2>
+      </div>
+      <dl class="credits">
+        {
+          credits.map((credit) => (
+            <>
+              <dt>{credit.role}</dt>
+              <dd>
+                {credit.names.map((name) => (
+                  <span>{name}</span>
+                ))}
+              </dd>
+            </>
+          ))
+        }
+        <dt>Education</dt>
+        <dd>
+          {
+            education.map((item) => (
+              <div>
+                {item.title}
+                <small>{item.place}</small>
+              </div>
+            ))
+          }
+        </dd>
+        <dt>Courses</dt>
+        <dd>
+          {
+            courses.map((item) => (
+              <div>
+                {item.title}
+                <small>
+                  {item.place} · <a href={item.href} target="_blank" rel="noopener noreferrer">View certificate ↗</a>
+                </small>
+              </div>
+            ))
+          }
+        </dd>
+      </dl>
+    </section>
+
+    <section class="endgame wrap" id="contact">
+      <p class="eyebrow"><b>Endgame</b> &nbsp;/&nbsp; mate in one</p>
+      <h2>Your <em>move.</em></h2>
+      <p>
+        The quickest way to reach me is email. Private repositories and a walkthrough of any project are one
+        message away.
+      </p>
+      <p class="address"><a href={`mailto:${site.email}`}>{site.email}</a></p>
+      <div class="cta">
+        <a class="btn btn--move" href={`mailto:${site.email}?subject=Hello%20from%20your%20portfolio`}>Write to me</a>
+        <a class="btn" href={site.cv} target="_blank" rel="noopener noreferrer">CV ↓</a>
+        <a class="btn" href={site.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        <a class="btn" href={site.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+      <footer class="fine">
+        <p>© {new Date().getFullYear()} {site.name}</p>
+        <p>Built with Astro. Set in Bodoni Moda, Instrument Sans and IBM Plex Mono.</p>
+      </footer>
+    </section>
+  </main>
+</Base>
+
+<script>
+  // Hovering or focusing a move puts its still on the screen.
+  const moves = [...document.querySelectorAll<HTMLElement>('.move')];
+  const frame = document.getElementById('frame');
+  const stills = [...document.querySelectorAll<HTMLElement>('[data-still]')];
+  const strips = [...document.querySelectorAll<HTMLElement>('[data-strip]')];
+  let current = 0;
+
+  function activate(index: number) {
+    if (index === current) return;
+    current = index;
+    moves.forEach((move, i) => move.classList.toggle('is-active', i === index));
+    stills.forEach((still, i) => (still.hidden = i !== index));
+    strips.forEach((strip, i) => (strip.hidden = i !== index));
+    if (frame) {
+      frame.classList.remove('cut');
+      void frame.offsetWidth;
+      frame.classList.add('cut');
+    }
+  }
+
+  // Stills behind the first one load after the page has settled, so the first hover does not show an empty frame.
+  if (window.matchMedia('(min-width: 901px)').matches) {
+    window.addEventListener('load', () => {
+      stills.forEach((still) => {
+        if (still instanceof HTMLImageElement) still.loading = 'eager';
+      });
+    });
+  }
+
+  moves.forEach((move, index) => {
+    move.addEventListener('mouseenter', () => activate(index));
+    move.addEventListener('focusin', () => activate(index));
+    move.addEventListener('click', () => activate(index));
+  });
+</script>
